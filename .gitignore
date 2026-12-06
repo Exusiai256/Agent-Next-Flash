@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.log
+debug.log
+tmp_*
+data/
+converted/
+.idea/
+.vscode/
+tests/_scratch/
+tests/_tmp_gui/
+tests/_shot_*/
+data-backup*/
+backups/
+*.ant
+pip-*
+.pip-temp/

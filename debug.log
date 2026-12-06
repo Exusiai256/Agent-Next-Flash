@@ -1,0 +1,4 @@
+[25012:22664:1206/163658.395:WARNING:t_skinfilemap.cpp(61)] SGRenderLog:CheckUpdate newMem.OpenMem failed, szNewMem:Local\sgime_skin.v13.filemap.sogouime err:系统错误2: 系统找不到指定的文件。  
+打开Filemap失败: Local\sgime_skin.v13.filemap.sogouime61255ec2087
+[25012:22664:1206/163658.396:WARNING:t_skinfilemap.cpp(70)] SGRenderLog:CheckUpdate finish: old version:1
+[25012:22664:1206/163658.396:WARNING:t_skinfilemap.cpp(72)] SGRenderLog:CheckUpdate finish: new version:13
