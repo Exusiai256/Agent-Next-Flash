@@ -2,7 +2,7 @@
 
 > 论:家养的和野生的有什么区别
 
-> 感谢FuCubeAPI基于本服务API支持 希望他们在这条路上走得更好! URL:https://api.350607.xyz/
+> 感谢FuCubeAPI基于本服务API支持 希望他们在这条路上走得更好! URL:fucu.be
 
 一个用 Python + Tkinter 写的桌面聊天客户端。不用装 Node，不用起服务，不用开浏览器，双击就能用。机器配置一般的话用这个版本就够了；想要多标签、附件、SQLite 那些，去看 Pro。
 
