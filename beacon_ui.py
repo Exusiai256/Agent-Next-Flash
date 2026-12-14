@@ -32,6 +32,8 @@ from beacon_core import (
     CONFIG_PATH,
     MODEL_SUGGESTIONS,
     PROVIDER_PRESETS,
+    FROZEN,
+    RES_DIR,
     ROOT,
     SAMPLES_DIR,
     ApiError,
@@ -1130,6 +1132,9 @@ class SettingsDialog(tk.Toplevel):
             "使用 DeepSeek Harness",
             "花费 75.8CNY 制作",
             "严禁商用",
+            "",
+            "感谢 FuCube 提供 API 支持",
+            "fucu.be",
         ):
             tk.Label(
                 about_page, text=line, bg=BG, fg=MUTED,
@@ -3082,7 +3087,7 @@ class BeaconApp(tk.Tk):
         """
         if self._console_process is not None and self._console_process.poll() is None:
             return
-        script = ROOT / "agent_next_console.ps1"
+        script = RES_DIR / "agent_next_console.ps1"
         if not script.exists():
             self._log("CONSOLE", f"missing launcher: {script}", "ERROR")
             return
@@ -3449,12 +3454,12 @@ class BeaconApp(tk.Tk):
     def _set_icon(self) -> None:
         """任务栏图标：优先用项目里的 icon.png / icon.ico"""
         try:
-            icon_png = ROOT / "icon.png"
+            icon_png = RES_DIR / "icon.png"
             if icon_png.exists():
                 image = tk.PhotoImage(file=str(icon_png))
                 self.iconphoto(True, image)
                 self._icon_image = image
-            icon_ico = ROOT / "icon.ico"
+            icon_ico = RES_DIR / "icon.ico"
             if icon_ico.exists():
                 self.iconbitmap(default=str(icon_ico))
         except tk.TclError:
@@ -4052,6 +4057,13 @@ class BeaconApp(tk.Tk):
 
     def launch_converter(self) -> None:
         """把 DeepSeek 导出的 JSON 拽进聊天之前，先过一个转换器。"""
+        if FROZEN:
+            messagebox.showinfo(
+                "转换器",
+                "exe 版不带转换器，源码版里双击 convert.bat 使用。",
+                parent=self,
+            )
+            return
         script = ROOT / "deepseek_converter.py"
         if not script.exists():
             messagebox.showerror(

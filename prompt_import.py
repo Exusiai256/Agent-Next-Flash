@@ -6,6 +6,8 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from office_text import extract_office_text, is_office
+
 
 SYSTEM_KEYS = (
     "system_prompt",
@@ -115,6 +117,11 @@ def _from_json(value: Any) -> tuple[str, str]:
 
 def extract_prompt(path: Path | str) -> tuple[str, str]:
     file = Path(path)
+    if is_office(file):
+        text = extract_office_text(file)
+        if not text.strip():
+            raise ValueError("这个 Office 文档里没有读到文字")
+        return text.strip(), file.stem
     if file.suffix.lower() == ".zip":
         with zipfile.ZipFile(file) as archive:
             names = [

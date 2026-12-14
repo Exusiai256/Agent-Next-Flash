@@ -19,8 +19,10 @@ import ctypes
 import json
 import os
 import shutil
+import subprocess
 import sys
 import uuid
+from datetime import datetime
 from pathlib import Path
 
 
@@ -88,21 +90,125 @@ def run_demo(target: Path, show_settings: bool = False) -> None:
             dialog.lift()
 
         def shoot() -> None:
-            app.update_idletasks()
-            app.update()
-            if dialog is not None and dialog.winfo_exists():
-                _capture_window(dialog, target)
-            else:
-                _capture_window(app, target)
-            if dialog is not None and dialog.winfo_exists():
-                dialog.destroy()
-            app.destroy()
+            # 截图失败（比如 exe 里没打包 Pillow）也必须退出，不能挂着主循环
+            try:
+                app.update_idletasks()
+                app.update()
+                if dialog is not None and dialog.winfo_exists():
+                    _capture_window(dialog, target)
+                else:
+                    _capture_window(app, target)
+            except Exception as exc:
+                try:
+                    target.write_text(f"shot failed: {exc}", encoding="utf-8")
+                except OSError:
+                    pass
+            finally:
+                try:
+                    if dialog is not None and dialog.winfo_exists():
+                        dialog.destroy()
+                except Exception:
+                    pass
+                app.destroy()
 
         app.after(1100, shoot)
         app.mainloop()
     finally:
         core.SESSIONS_DIR = old_sessions_dir
         shutil.rmtree(demo_dir, ignore_errors=True)
+
+
+def _base_dir() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent
+
+
+def _read_json(path: Path, default: dict) -> dict:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return default
+    return value if isinstance(value, dict) else default
+
+
+def _write_json(path: Path, value: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _launch_oobe(base: Path, data_dir: Path) -> bool:
+    candidates = [
+        base / "AgentNextOOBE" / "AgentNextOOBE.exe",
+        base.parent / "AgentNextOOBE" / "AgentNextOOBE.exe",
+    ]
+    for exe in candidates:
+        if exe.exists():
+            subprocess.Popen(
+                [str(exe), "--data-dir", str(data_dir), "--project", str(base)],
+                cwd=str(exe.parent),
+            )
+            return True
+    script = base / "oobe" / "oobe.py"
+    python = shutil.which("python") or shutil.which("py")
+    if script.exists() and python:
+        subprocess.Popen(
+            [python, str(script), "--data-dir", str(data_dir), "--project", str(base)],
+            cwd=str(base),
+        )
+        return True
+    return False
+
+
+def _first_run(base: Path, data_dir: Path) -> bool:
+    usage_path = data_dir / "usage.json"
+    usage = _read_json(usage_path, {"launches": 0})
+    try:
+        launches = int(usage.get("launches") or 0)
+    except (TypeError, ValueError):
+        launches = 0
+    if launches >= 1:
+        usage["launches"] = launches + 1
+        _write_json(usage_path, usage)
+        return False
+    # 已经有配置或会话的老用户，不弹 OOBE，也不动他们的设置
+    sessions = data_dir / "sessions"
+    existing = (data_dir / "config.json").exists() or (
+        sessions.exists() and any(sessions.glob("*.json"))
+    )
+    if existing:
+        usage["launches"] = 1
+        _write_json(usage_path, usage)
+        return False
+    if _launch_oobe(base, data_dir):
+        return True
+    usage["launches"] = 1
+    _write_json(usage_path, usage)
+    return False
+
+
+def _apply_oobe(config_path: Path, data_dir: Path) -> None:
+    oobe = _read_json(data_dir / "oobe.json", {})
+    if not oobe.get("pending"):
+        return
+    try:
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        config = {}
+    if not isinstance(config, dict):
+        config = {}
+    if oobe.get("language") in ("zh", "en"):
+        config["language"] = oobe["language"]
+    try:
+        config["font_size"] = max(9, min(14, int(oobe.get("font_size") or 10)))
+    except (TypeError, ValueError):
+        pass
+    config_path.parent.mkdir(parents=True, exist_ok=True)
+    config_path.write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    oobe["pending"] = False
+    _write_json(data_dir / "oobe.json", oobe)
 
 
 def _single_instance() -> bool:
@@ -170,6 +276,12 @@ def main() -> None:
 
     if not _single_instance():
         return
+
+    base = _base_dir()
+    data_dir = base / "data"
+    if _first_run(base, data_dir):
+        return
+    _apply_oobe(data_dir / "config.json", data_dir)
 
     from beacon_core import Config
 

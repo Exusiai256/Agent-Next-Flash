@@ -16,11 +16,11 @@ if not errorlevel 1 goto use_pythonw
 where python >nul 2>nul
 if errorlevel 1 goto no_python
 
-python beacon.py --console %*
+python _boot\run.py --console %*
 exit /b %errorlevel%
 
 :use_pythonw
-start "" pythonw beacon.py --console %*
+start "" pythonw _boot\run.py --console %*
 exit /b 0
 
 :no_python

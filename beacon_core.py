@@ -33,11 +33,17 @@ APP_NAME = "Agent Next Flash"
 APP_VERSION = "1.0.0"
 TRANSCRIPT_FORMAT = "Agent Next Text Universal"
 
-ROOT = Path(__file__).resolve().parent
+FROZEN = bool(getattr(sys, "frozen", False))
+if FROZEN:
+    ROOT = Path(sys.executable).resolve().parent
+    RES_DIR = Path(getattr(sys, "_MEIPASS", ROOT))
+else:
+    ROOT = Path(__file__).resolve().parent
+    RES_DIR = ROOT
 DATA_DIR = ROOT / "data"
 SESSIONS_DIR = DATA_DIR / "sessions"
 CONFIG_PATH = DATA_DIR / "config.json"
-SAMPLES_DIR = ROOT / "samples"
+SAMPLES_DIR = RES_DIR / "samples"
 
 
 
@@ -52,7 +58,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "send_thinking_off": False,
     "language": "zh",
     "show_thinking": True,
-    "open_console": True,
+    "open_console": False,
     "theme": "dark",
     "font_size": 10,
     "profiles": [],
